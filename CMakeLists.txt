@@ -17,3 +17,4 @@ message(STATUS "CMAKE_CUDA_STANDARD: ${CMAKE_CUDA_STANDARD}")
 message(STATUS "CMAKE_CUDA_ARCHITECTURES: ${CMAKE_CUDA_ARCHITECTURES}")
 
 add_executable(01_vec_add 01_vec_add.cu)
+add_executable(02_transpose 02_transpose.cu)
