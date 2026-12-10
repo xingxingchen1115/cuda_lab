@@ -9,7 +9,7 @@ set(CMAKE_CUDA_STANDARD 17)
 # 1060 可用 61
 set(CMAKE_CUDA_ARCHITECTURES 61;89)
 
-set(CMAKE_CUDA_FLAGS "${CMAKE_CUDA_FLAGS} -O3 --expt-relaxed-constexpr")
+set(CMAKE_CUDA_FLAGS "${CMAKE_CUDA_FLAGS} -O3 --expt-relaxed-constexpr -g -lineinfo")
 
 
 message(STATUS "CMAKE_CUDA_COMPILER: ${CMAKE_CUDA_COMPILER}")

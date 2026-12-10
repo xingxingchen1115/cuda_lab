@@ -6,11 +6,12 @@
 constexpr int TILE_DIM = 32;
 constexpr int BLOCK_ROW = 8;//每个block处理32*32的tile, 每个线程处理4行
 
-
+template<bool USE_PADDING>
 __global__ void transposed_shared(float* input, float* output, int width, int height)
 {
     // 申请共享内存 32*32
-    __shared__ float tile[TILE_DIM][TILE_DIM];
+    constexpr int PAD = USE_PADDING ? 1 : 0;
+    __shared__ float tile[TILE_DIM][TILE_DIM + PAD];
 
     // 每个block处理32*32的tile,所以转置前block的坐标
     int x_i = blockIdx.x * TILE_DIM + threadIdx.x;
@@ -68,14 +69,26 @@ int main()
     dim3 block(TILE_DIM, BLOCK_ROW);
     dim3 grid((ROWS + TILE_DIM - 1) / TILE_DIM, (COLS + TILE_DIM - 1) / TILE_DIM);
 
+    //预热
+    transposed_shared<false><<<grid, block>>>(d_i, d_o, ROWS, COLS);
+    transposed_shared<true><<<grid, block>>>(d_i, d_o, ROWS, COLS);
+    CUDA_CHECK(cudaDeviceSynchronize());
+
     //启动核函数
     GpuTimer timer;
     timer.tic();
     for (int i = 0; i < 20; i++)
     {
-        transposed_shared<<<grid, block>>>(d_i, d_o, ROWS, COLS);
+        transposed_shared<false><<<grid, block>>>(d_i, d_o, ROWS, COLS);
     }
     float ms_nopad = timer.toc_ms() / 20.0f;
+
+    timer.tic();
+    for (int i = 0; i < 20; i++)
+    {
+        transposed_shared<true><<<grid, block>>>(d_i, d_o, ROWS, COLS);
+    }
+    float ms_pad = timer.toc_ms() / 20.0f;
 
     //从设备拷贝到主机
     std::vector<float> h_o(ROWS*COLS);
@@ -97,4 +110,5 @@ int main()
     double gb_moved = 2.0 * static_cast<double>(BYTES) / 1e9;
     std::printf("max sample error is: %.3e\n", max_err);
     std::printf("No-pad avg: %.3f ms (%.2f GB/s)\n", ms_nopad, gb_moved / (ms_nopad / 1e3));
+    std::printf("Pad avg: %.3f ms (%.2f GB/s)\n", ms_pad, gb_moved / (ms_pad / 1e3));
 }
