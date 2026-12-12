@@ -7,7 +7,7 @@ constexpr int TILE_DIM = 32;
 constexpr int BLOCK_ROW = 8;//每个block处理32*32的tile, 每个线程处理4行
 
 template<bool USE_PADDING>
-__global__ void transposed_shared(float* input, float* output, int width, int height)
+__global__ void transposed_shared(const float* __restrict__ input, float* __restrict__ output, int width, int height)
 {
     // 申请共享内存 32*32
     constexpr int PAD = USE_PADDING ? 1 : 0;
@@ -67,7 +67,8 @@ int main()
 
     //设置网格和块的尺寸
     dim3 block(TILE_DIM, BLOCK_ROW);
-    dim3 grid((ROWS + TILE_DIM - 1) / TILE_DIM, (COLS + TILE_DIM - 1) / TILE_DIM);
+    dim3 grid((COLS + TILE_DIM - 1) / TILE_DIM, (ROWS + TILE_DIM - 1) / TILE_DIM);//注意第一维是行，用COLS来算
+    
 
     //预热
     transposed_shared<false><<<grid, block>>>(d_i, d_o, ROWS, COLS);
